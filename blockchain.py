@@ -40,6 +40,7 @@ def get_transaction(tx_hash):
             web3.from_wei(receipt["gasUsed"] * receipt["effectiveGasPrice"], "ether")
         ),
         "status": "Successful" if receipt["status"] == 1 else "Failed",
+        "contract_address": receipt["contractAddress"],
     }
 
     return transaction_data

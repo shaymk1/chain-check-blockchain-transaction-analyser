@@ -34,59 +34,47 @@ ChainCheck aims to simplify this process by providing a single interface where u
   
 ## Key Features
 
-1. Transaction Lookup
+### Transaction Lookup
 
 Accept an Ethereum transaction hash and retrieve its associated transaction information.
 
-2. Transaction Details
-
-* Display relevant transaction information, including:
+### Transaction Details
 
 * Transaction hash
-
+  
 * Sender address
-
 * Recipient address
-
 * Block number
-
-* Transaction timestamp
-
-* Transaction value
-
+* Transaction value (ETH)
+* Gas limit
 * Gas used
-
+* Effective gas price
 * Transaction fee
-
 * Execution status
-
-1.  Audit Observations
+* Contract address (where applicable)
+  
+### Audit Observations
 
 Present basic observations based on retrieved blockchain data.
 
-The application will distinguish between information that can be established directly from on-chain data and matters requiring additional audit evidence.
+The application will distinguish between information that can be established directly from on-chain data and matters requiring additional audit evidence.Also the app can validates transaction hashes and displays user-friendly errors for invalid or unavailable transactions.
+
+* Transaction execution status.
+* Transaction inclusion in a block.
+* Gas consumption compared with the gas limit.
+* Identification of smart contract creation.
+* Matters requiring independent audit verification.
 
 ## Technology Stack
 
 ### Programming Language
 
-Python
-
-### User Interface
-
-* Streamlit
-
-### Blockchain Network
-
-* Ethereum Mainnet
-
-### Blockchain Connectivity
-
-* Ethereum JSON-RPC
-
-### Data Processing
-
+* Web3.py – Ethereum blockchain interaction.
+* Alchemy – Ethereum RPC provider.
+* python-dotenv – Environment variable management.
 * Python
+* Streamlit
+* Ethereum Mainnet
 
 ## Application Scope
 
@@ -146,9 +134,10 @@ chaincheck/
 ├── blockchain.py
 ├── requirements.txt
 ├── README.md
-│
-└── utils/
-    └── helpers.py
+│__ .gitignore
+└── .env
+
+
 
 ## Getting Started
 

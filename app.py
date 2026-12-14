@@ -1,67 +1,151 @@
-
+import streamlit as st
 from blockchain import get_transaction
 
-tx_hash = "0x3a1bc92e040c58ba1eaff22e1f16ca5772cbe37b535a2052f157ef576696e7c7"
 
-try:
-    result = get_transaction(tx_hash)
-
-    for key, value in result.items():
-        print(f"{key}: {value}")
-
-except Exception as error:
-    print("Transaction retrieval failed:", repr(error))
+def configure_page():
+    st.set_page_config(page_title="ChainCheck", page_icon="🔗", layout="centered")
 
 
+def display_header():
+    st.title("🔗 ChainCheck")
+    st.subheader("Blockchain Transaction Analyser")
+    st.write(
+        "Inspect Ethereum transactions and retrieve "
+        "relevant information for audit analysis."
+    )
 
 
+def get_transaction_hash():
+    return st.text_input(
+        "Ethereum Transaction Hash", placeholder="Paste your transaction hash here"
+    )
 
 
-# from blockchain import connect_to_ethereum, get_transaction
+# audit observation function
+def generate_audit_observations(result):
+    observations = []
 
-# try:
-#     web3 = connect_to_ethereum()
-#     print("success")
-#     print("Latest Block:", web3.eth.block_number)
+    if result["status"] == "Successful":
+        observations.append("PASS: Transaction execution completed successfully.")
+    else:
+        observations.append("FLAG: Transaction execution failed.")
 
-# except Exception as error:
-#     print("Connection Failed: ", error)
+    if result["block_number"] is not None:
+        observations.append(
+            f"PASS: Transaction was included in block {result['block_number']}."
+        )
 
-# tx_hash = "0x3a1bc92e040c58ba1eaff22e1f16ca5772cbe37b535a2052f157ef576696e7c7"
-# try:
-#     web3 = connect_to_ethereum()
-#     receipt = web3.eth.get_transaction_receipt(tx_hash)
+    if result["gas_used"] <= result["gas_limit"]:
+        observations.append(
+            f"PASS: Gas consumption ({result['gas_used']}) "
+            f"did not exceed the gas limit ({result['gas_limit']})."
+        )
+    else:
+        observations.append("FLAG: Gas consumption exceeds the transaction gas limit.")
 
-#     print("Gas used:", receipt["gasUsed"])
-#     print("Effective gas price:", receipt["effectiveGasPrice"])
-#     print("Status:", receipt["status"])
-#     print("Gas used:", receipt["gasUsed"])
+    if result["to"] is not None:
+        observations.append("INFO: Transaction has a recorded recipient address.")
+    else:
+        observations.append("INFO: Transaction created a smart contract.")
 
-# except Exception as error:
-#     print("Error:", repr(error))
+    observations.append(
+        "REVIEW: Wallet ownership and transaction authorisation "
+        "have not been independently verified."
+    )
 
-# try:
-#     web3 = connect_to_ethereum()
-#     receipt = web3.eth.get_transaction_receipt(tx_hash)
+    observations.append(
+        "REVIEW: The underlying business purpose and accounting "
+        "treatment have not been independently verified."
+    )
 
-#     print("Receipt fields:")
+    return observations
 
-#     for key in receipt.keys():
-#         print(key)
 
-# except Exception as error:
-#     print("Error:", error)
+def display_transaction_results(result):
+    st.success("Transaction retrieved successfully!")
+    st.subheader("Transaction Details")
+    st.write("**Contract Address:**", result["contract_address"])
 
-# try:
-#     web3 = connect_to_ethereum()
-#     receipt = web3.eth.get_transaction_receipt(tx_hash)
-#     print("Transaction receipt:")
-#     print(receipt)
+    col1, col2 = st.columns(2)
 
-# except Exception as error:
-#     print("Error:", error)
-# results = get_transaction(tx_hash)
-#     for key, value in results.items():
-#         print(f"{key}: {value}")
-# except Exception as error:
-#     print("transaction retrieval failed", error)
+    with col1:
+        st.metric("Transaction Status", result["status"])
+        st.metric("ETH Transferred", result["value_eth"])
+
+    with col2:
+        st.metric("Block Number", result["block_number"])
+        st.metric("Gas Used", result["gas_used"])
+
+    st.subheader("Transaction Information")
+    st.write("**Transaction Hash:**", result["transaction_hash"])
+    st.write("**From:**", result["from"])
+    st.write("**To:**", result["to"])
+    st.write("**Gas Limit:**", result["gas_limit"])
+    st.write("**Gas Price (Gwei):**", result["gas_price_gwei"])
+    st.write("**Transaction Fee (ETH):**", result["transaction_fee_eth"])
+
+    st.subheader("Audit Observations")
+
+    observations = generate_audit_observations(result)
+
+    for observation in observations:
+        st.write(observation)
+
+
+# input validation
+def is_valid_transaction_hash(tx_hash):
+    if not tx_hash:
+        return False
+
+    if not tx_hash.startswith("0x"):
+        return False
+
+    if len(tx_hash) != 66:
+        return False
+
+    try:
+        int(tx_hash[2:], 16)
+        return True
+    except ValueError:
+        return False
+
+
+def analyse_transaction(tx_hash):
+    if not tx_hash:
+        st.warning("Please enter a transaction hash.")
+        return
+
+    tx_hash = tx_hash.strip()
+
+    if not is_valid_transaction_hash(tx_hash):
+        st.error(
+            "Invalid transaction hash. "
+            "Please enter a valid 66-character Ethereum transaction hash "
+            "starting with 0x."
+        )
+        return
+
+    try:
+        with st.spinner("Retrieving transaction from Ethereum..."):
+            result = get_transaction(tx_hash)
+
+        display_transaction_results(result)
+
+    except Exception:
+        st.error(
+            "Unable to retrieve this transaction. "
+            "Please check the hash and try again."
+        )
+
+
+def main():
+    configure_page()
+    display_header()
+    tx_hash = get_transaction_hash()
+
+    if st.button("Analyse Transaction"):
+        analyse_transaction(tx_hash)
+
+
+if __name__ == "__main__":
+    main()
